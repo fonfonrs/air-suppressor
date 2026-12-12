@@ -4,11 +4,13 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_dsp/juce_dsp.h>
 
-class AirExciterProcessor : public juce::AudioProcessor
+class AirSuppressorProcessor : public juce::AudioProcessor
 {
 public:
-    AirExciterProcessor();
-    ~AirExciterProcessor() override = default;
+    static constexpr int numAutoBands = 8;
+
+    AirSuppressorProcessor();
+    ~AirSuppressorProcessor() override = default;
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override {}
@@ -18,7 +20,7 @@ public:
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
 
-    const juce::String getName() const override { return "Air Exciter"; }
+    const juce::String getName() const override { return "Air Suppressor"; }
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
     double getTailLengthSeconds() const override { return 0.0; }
@@ -32,13 +34,42 @@ public:
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
 
+    void applyPreset (int index);
+    static juce::StringArray getPresetNames();
+
     juce::AudioProcessorValueTreeState apvts;
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+    void setParam (const char* id, float value);
 
-    std::array<juce::dsp::IIR::Filter<float>, 2> midFilters, highFilters, exciterHighPass;
-    double currentSampleRate = 44100.0;
+    struct BlockParams
+    {
+        bool autoDetect = true;
+        bool midSide = false;
+        bool delta = false;
+        float attackCoef = 0.0f;
+        float releaseCoef = 0.0f;
+        float slowCoef = 0.0f;
+        float thresholdDb = 0.0f;
+        float ratio = 1.0f;
+        float maxCutDb = 0.0f;
+        float manualGain = 1.0f;
+        float mix = 1.0f;
+        float trimGain = 1.0f;
+    };
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AirExciterProcessor)
+    struct Band
+    {
+        juce::dsp::IIR::Filter<float> filter;
+        float fast = 0.0f;
+        float slow = 0.0f;
+    };
+
+    float processChannel (int channel, float input, const BlockParams& p);
+
+    std::array<std::array<Band, numAutoBands>, 2> bands;
+    double sampleRate = 44100.0;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AirSuppressorProcessor)
 };

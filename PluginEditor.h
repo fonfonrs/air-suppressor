@@ -1,23 +1,32 @@
 #pragma once
 
+#include <vector>
 #include "PluginProcessor.h"
 
-class AirExciterEditor : public juce::AudioProcessorEditor
+class AirSuppressorEditor : public juce::AudioProcessorEditor
 {
 public:
-    explicit AirExciterEditor (AirExciterProcessor&);
-    ~AirExciterEditor() override = default;
+    explicit AirSuppressorEditor (AirSuppressorProcessor&);
+    ~AirSuppressorEditor() override = default;
 
     void paint (juce::Graphics&) override;
     void resized() override;
 
 private:
-    AirExciterProcessor& processorRef;
+    struct Knob
+    {
+        juce::Slider slider;
+        juce::Label label;
+        std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attachment;
+    };
 
-    juce::Slider midSlider, highSlider;
-    juce::Label midLabel, highLabel;
+    AirSuppressorProcessor& processorRef;
 
-    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> midAttachment, highAttachment;
+    juce::ComboBox presetBox;
+    std::vector<std::unique_ptr<Knob>> knobs;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AirExciterEditor)
+    juce::ToggleButton smartButton, midSideButton, deltaButton;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> smartAttachment, midSideAttachment, deltaAttachment;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AirSuppressorEditor)
 };
